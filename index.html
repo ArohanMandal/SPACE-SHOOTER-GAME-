@@ -8,11 +8,93 @@
 body { background:#000; overflow:hidden; font-family:'Courier New',monospace; }
 canvas { display:block; position:fixed; top:0; left:0; width:100vw; height:100vh; }
 #ui {
-  position:absolute; top:10px; left:50%; transform:translateX(-50%);
-  color:#fff; font-size:14px; display:flex; gap:24px; pointer-events:none;
-  text-shadow:0 0 8px #0ff;
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 20px;
+  pointer-events: none;
+  z-index: 40;
+  flex-wrap: wrap;
 }
-#ui span { background:rgba(0,0,0,0.55); padding:4px 12px; border:1px solid #0ff4; border-radius:4px; }
+
+/* Each stat card */
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 110px;
+  padding: 10px 18px 8px;
+  border-radius: 10px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, rgba(0,20,40,0.92) 0%, rgba(0,5,20,0.88) 100%);
+  border: 1px solid transparent;
+}
+
+/* Glowing top border line */
+.stat-card::before {
+  content: '';
+  position: absolute; top: 0; left: 10%; right: 10%;
+  height: 2px; border-radius: 2px;
+}
+
+/* Card colour themes */
+.card-lives   { border-color: #ff446644; box-shadow: 0 0 18px #ff224411, inset 0 0 20px #ff00441a; }
+.card-lives::before { background: linear-gradient(90deg,transparent,#ff4466,transparent); box-shadow: 0 0 8px #ff4466; }
+.card-lives .stat-val { color: #ff6688; text-shadow: 0 0 12px #ff4466, 0 0 28px #ff0033; }
+.card-lives .stat-lbl { color: #ff446699; }
+
+.card-score   { border-color: #00ffff44; box-shadow: 0 0 18px #00ffff11, inset 0 0 20px #00ffff0d; }
+.card-score::before { background: linear-gradient(90deg,transparent,#00ffff,transparent); box-shadow: 0 0 8px #00ffff; }
+.card-score .stat-val { color: #00ffff; text-shadow: 0 0 12px #00ffff, 0 0 28px #0088ff; }
+.card-score .stat-lbl { color: #00ffff88; }
+
+.card-boss    { border-color: #ff880044; box-shadow: 0 0 18px #ff880011, inset 0 0 20px #ff88000d; }
+.card-boss::before { background: linear-gradient(90deg,transparent,#ff8800,transparent); box-shadow: 0 0 8px #ff8800; }
+.card-boss .stat-val { color: #ffaa22; text-shadow: 0 0 12px #ff8800, 0 0 28px #ff4400; }
+.card-boss .stat-lbl { color: #ff880088; }
+
+.card-shield  { border-color: #44aaff44; box-shadow: 0 0 18px #44aaff11, inset 0 0 20px #44aaff0d; }
+.card-shield::before { background: linear-gradient(90deg,transparent,#44aaff,transparent); box-shadow: 0 0 8px #44aaff; }
+.card-shield .stat-val { color: #66ccff; text-shadow: 0 0 12px #44aaff, 0 0 28px #0066ff; }
+.card-shield .stat-lbl { color: #44aaff88; }
+
+.stat-lbl {
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.stat-val {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  line-height: 1;
+}
+.stat-icon {
+  font-size: 13px;
+  margin-bottom: 3px;
+  opacity: 0.9;
+}
+
+/* Scan-line shimmer effect inside each card */
+.stat-card::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 3px,
+    rgba(255,255,255,0.015) 3px,
+    rgba(255,255,255,0.015) 4px
+  );
+  pointer-events: none;
+}
 #boss-warn {
   position:absolute; top:40%; left:50%; transform:translate(-50%,-50%);
   color:#f00; font-size:32px; font-weight:bold; text-shadow:0 0 20px #f00;
@@ -49,6 +131,17 @@ canvas { display:block; position:fixed; top:0; left:0; width:100vw; height:100vh
   0%,100%{ text-shadow:0 0 20px #0ff,0 0 60px #08f; }
   50%    { text-shadow:0 0 40px #0ff,0 0 100px #08f,0 0 140px #05f; }
 }
+@keyframes cardPop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@keyframes bossUrgent {
+  0%,100% { box-shadow: 0 0 18px #ff880011, inset 0 0 20px #ff88000d; border-color:#ff880044; }
+  50%     { box-shadow: 0 0 32px #ff4400cc, inset 0 0 28px #ff440033; border-color:#ff6600cc; }
+}
+.card-pop  { animation: cardPop 0.25s ease-out; }
+.boss-warn-card { animation: bossUrgent 0.5s ease-in-out infinite !important; }
 </style>
 </head>
 <body>
@@ -63,10 +156,30 @@ canvas { display:block; position:fixed; top:0; left:0; width:100vw; height:100vh
   </div>
 </div>
 <div id="ui">
-  <span>&#10084; LIVES: <b id="hLives">3</b></span>
-  <span>&#11088; SCORE: <b id="hScore">0</b></span>
-  <span>&#128293; BOSS IN: <b id="hTimer">30s</b></span>
-  <span id="hShieldWrap" style="display:none">&#128737; SHIELD: <b id="hShield">0</b></span>
+  <!-- Lives -->
+  <div class="stat-card card-lives">
+    <div class="stat-icon">❤</div>
+    <div class="stat-lbl">Lives</div>
+    <div class="stat-val" id="hLives">3</div>
+  </div>
+  <!-- Score -->
+  <div class="stat-card card-score">
+    <div class="stat-icon">⭐</div>
+    <div class="stat-lbl">Score</div>
+    <div class="stat-val" id="hScore">0</div>
+  </div>
+  <!-- Boss Timer -->
+  <div class="stat-card card-boss">
+    <div class="stat-icon">🔥</div>
+    <div class="stat-lbl">Boss In</div>
+    <div class="stat-val" id="hTimer">30s</div>
+  </div>
+  <!-- Shield (hidden until collected) -->
+  <div class="stat-card card-shield" id="hShieldWrap" style="display:none">
+    <div class="stat-icon">🛡</div>
+    <div class="stat-lbl">Shield</div>
+    <div class="stat-val" id="hShield">0</div>
+  </div>
 </div>
 <div id="boss-warn">&#9888; WARNING &#9888;<br>BOSS INCOMING!</div>
 <div id="gameover">
@@ -132,12 +245,19 @@ canvas.addEventListener('mousemove', e => {
 // ── HUD helpers ──────────────────────────────────────
 function updateHUD() {
   document.getElementById('hLives').textContent = lives;
-  document.getElementById('hScore').textContent = score;
-  if (playerShield>0) {
-    document.getElementById('hShieldWrap').style.display='';
+
+  // Score with pop animation
+  const scoreEl = document.getElementById('hScore');
+  scoreEl.textContent = score;
+  scoreEl.closest('.stat-card').classList.remove('card-pop');
+  void scoreEl.closest('.stat-card').offsetWidth; // reflow to restart anim
+  scoreEl.closest('.stat-card').classList.add('card-pop');
+
+  if (playerShield > 0) {
+    document.getElementById('hShieldWrap').style.display = '';
     document.getElementById('hShield').textContent = playerShield;
   } else {
-    document.getElementById('hShieldWrap').style.display='none';
+    document.getElementById('hShieldWrap').style.display = 'none';
   }
 }
 
@@ -595,6 +715,7 @@ function killBoss(){
   bossRef=null; bossActive=false;
   bossTimer=30; bossWarnShown=false;
   document.getElementById('hTimer').textContent='30s';
+  document.getElementById('hTimer').closest('.stat-card').classList.remove('boss-warn-card');
   updateHUD();
 }
 function endGame(){
@@ -621,7 +742,12 @@ function loop(ts){
   // ── Boss timer ──────────────────────────────────
   if(!bossActive){
     bossTimer-=dt;
-    document.getElementById('hTimer').textContent=Math.max(0,Math.ceil(bossTimer))+'s';
+    const timerVal = Math.max(0,Math.ceil(bossTimer));
+    document.getElementById('hTimer').textContent = timerVal+'s';
+    // Make boss card pulse red when ≤ 5 s
+    const bossCard = document.getElementById('hTimer').closest('.stat-card');
+    if(timerVal<=5) bossCard.classList.add('boss-warn-card');
+    else            bossCard.classList.remove('boss-warn-card');
     if(bossTimer<=3 && !bossWarnShown){
       bossWarnShown=true;
       const bw=document.getElementById('boss-warn');
@@ -633,6 +759,7 @@ function loop(ts){
       bossRef=new Boss(bossWave);
       enemies=[];
       document.getElementById('hTimer').textContent='BOSS!';
+      document.getElementById('hTimer').closest('.stat-card').classList.remove('boss-warn-card');
     }
   }
 
@@ -743,3 +870,4 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
